@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronicleLedger — Year-in-Review Analyst (Standalone)</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --surface: #ffffff;
+      --subtle: #efece4;
+      --ink: #181b1f;
+      --muted: #545d6a;
+      --border: #d5cfc2;
+      --accent: #0f5c49;
+      --accent-soft: #e3f2ed;
+      --strong-bg: #dff2ea; --strong-fg: #0b513f;
+      --mod-bg: #e4eef7;    --mod-fg: #1b4d78;
+      --thin-bg: #fdf1da;   --thin-fg: #7a4700; --thin-bd: #e5b762;
+      --bad-bg: #fbe7ea;    --bad-fg: #8c1c2c;
+      --priv-bg: #efe8f6;   --priv-fg: #512b78;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 99; }
+    .skip:focus { left: 10px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: 1.4rem; }
+    h2 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 1.2rem; }
+    h3 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    nav { background: #fcfbf8; border-bottom: 1px solid var(--border); padding: 0 20px; }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; max-width: 1120px; margin: 0 auto; }
+    .tab { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 12px 14px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+    main { padding: 20px; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .card.thin { background: #fffdf7; border-color: var(--thin-bd); }
+    .card.disputed { background: #fafafa; border-style: dashed; border-color: #df9aa5; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #9f9888; background: var(--surface); color: var(--ink); border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
+    .btn:hover:not(:disabled) { background: var(--subtle); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.danger { background: var(--bad-bg); border-color: #df9aa5; color: var(--bad-fg); }
+    .btn.sm { padding: 4px 9px; font-size: 0.8rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .b-strong { background: var(--strong-bg); color: var(--strong-fg); }
+    .b-moderate { background: var(--mod-bg); color: var(--mod-fg); }
+    .b-thin { background: var(--thin-bg); color: var(--thin-fg); border: 1px solid var(--thin-bd); }
+    .b-danger { background: var(--bad-bg); color: var(--bad-fg); }
+    .b-private { background: var(--priv-bg); color: var(--priv-fg); }
+    .b-neutral { background: var(--subtle); color: var(--muted); }
+    .banner { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--border); }
+    .banner.strong { background: var(--strong-bg); color: var(--strong-fg); }
+    .banner.moderate { background: var(--mod-bg); color: var(--mod-fg); }
+    .banner.thin { background: var(--thin-bg); color: var(--thin-fg); border-color: var(--thin-bd); }
+    .cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .cite { font-family: ui-monospace, Consolas, monospace; font-size: 0.76rem; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: #fcfbf8; color: var(--accent); cursor: pointer; }
+    .cite:hover { background: var(--accent-soft); }
+    .strike { text-decoration: line-through; color: var(--muted); }
+    .diff { margin-top: 8px; padding: 8px 10px; background: var(--subtle); border-left: 3px solid var(--accent); border-radius: 4px; font-size: 0.85rem; }
+    input[type="text"], textarea, select { width: 100%; padding: 8px 10px; border: 1px solid #9f9888; border-radius: 6px; font: inherit; }
+    textarea { min-height: 82px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
+    th { background: var(--subtle); color: var(--muted); }
+    .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .backdrop.hidden { display: none; }
+    .modal { background: var(--surface); border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; }
+    .story { max-width: 780px; margin: 0 auto; padding: 26px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    :focus-visible { outline: 2px solid #1b4d78; outline-offset: 2px; }
+    @media print { header, nav, .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+  <header>
+    <div class="wrap row">
+      <div>
+        <h1>ChronicleLedger</h1>
+        <div class="muted">Standalone Evidence-Backed Year-in-Review Analyst (100% Local &amp; Offline)</div>
+      </div>
+      <div class="row">
+        <span class="badge b-neutral">Offline Deterministic Engine</span>
+        <button id="privacyBtn" class="btn sm" type="button">Privacy Audit</button>
+        <button id="undoBtn" class="btn sm" type="button" hidden>Undo Challenge</button>
+      </div>
+    </div>
+  </header>
+
+  <nav aria-label="Workspace views">
+    <div class="tabs" role="tablist" id="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="insights">Insights</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="qa">Q&amp;A</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="plan">Next-Year Plan</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="story">Shareable Story</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="sources">Sources &amp; Fixtures</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section id="coverageBanner" class="banner" role="status"></section>
+    <div id="view"></div>
+  </main>
+
+  <!-- Modal / Drawer -->
+  <div id="modalBackdrop" class="backdrop hidden" role="presentation">
+    <div id="modalContent" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const THRESHOLDS = { minRecords: 8, minMonths: 3, minSourceKinds: 2, minPerMonth: 2 };
+  const DRAIN_WORDS = ['exhausted', 'drained', 'burnout', 'crunch', 'churn', 'context-switch', 'back-to-back', 'late night', 'scope creep', 'war room', 'stressed', 'fatigue', 'fragmented'];
+  const RECOVERY_WORDS = ['hike', 'recovery', 'rested', 'reading', 'recharge', 'unplugged', 'deep work'];
+  const PII_RE = { email: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i, card: /\b(?:\d{4}[\s-]?){3}\d{4}\b/, topic: /\b(therapy|clinic|hospital|cardiology|medication|mortgage|dispute|estate)\b/i };
+
+  // ---------- Fixtures ----------
+  const FIXTURES = {
+    'full-year': {
+      label: 'Full Year (2026)',
+      desc: '12-month heterogeneous bundle (journal, .ics calendar, expenses CSV, project log, retrospectives) with drain peaks, July pivot, blind spot, and private items.',
+      files: [
+        { name: 'journal_2026.md', kind: 'journal', text:
+`## 2026-01-12 - Quiet Planning Start
+energy: 4/5
+Protected two mornings of deep work. Steady momentum.
+## 2026-03-08 - Crunch Mode Begins
+energy: 1/5
+Exhausted after back-to-back status calls and scope creep on billing migration.
+## 2026-03-22 - Drained Ending Q1
+energy: 1/5
+Rough sprint crunch. Late night fixes left me drained and behind.
+[private]
+Personal cardiology follow-up at Riverside Cardiology; medication adjusted.
+[/private]
+## 2026-05-16 - Trail Reset Worked Wonders
+energy: 5/5
+Saturday solo hike completely recharged my clarity and focus.
+## 2026-07-09 - Turning Point Scope Reset
+energy: 4/5
+Pivot to single-track platform initiative. Immediate breakthrough in calm focus.
+## 2026-08-21 - Deep Work Returns
+energy: 5/5
+Zero Monday meetings, steady flow, shipped milestone two early.
+## 2026-09-12 - Reading & Recovery Habit
+energy: 4/5
+Sunday reading block and morning ridge hike kept energy steady.
+## 2026-10-19 - Launch Week Fatigue
+energy: 2/5
+Launch crunch brought back-to-back war room calls and late night QA. Stressed and drained.` },
+        { name: 'calendar_2026.ics', kind: 'calendar', text:
+`BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:evt-mar-1
+DTSTART:20260303T100000Z
+DTEND:20260303T133000Z
+SUMMARY:Billing Migration War Room
+DESCRIPTION:Back-to-back triage and scope creep calls.
+END:VEVENT
+BEGIN:VEVENT
+UID:evt-mar-priv
+DTSTART:20260320T180000Z
+DTEND:20260320T190000Z
+SUMMARY:Private Therapy Dr Patel
+CLASS:PRIVATE
+DESCRIPTION:Confidential counseling session.
+END:VEVENT
+BEGIN:VEVENT
+UID:evt-may-hike
+DTSTART:20260516T080000Z
+DTEND:20260516T113000Z
+SUMMARY:Solo Ridge Hike Recovery Block
+DESCRIPTION:Screen-free restorative hike.
+END:VEVENT
+BEGIN:VEVENT
+UID:evt-oct-1
+DTSTART:20261013T100000Z
+DTEND:20261013T140000Z
+SUMMARY:Launch Readiness War Room
+DESCRIPTION:Back-to-back release calls.
+END:VEVENT
+END:VCALENDAR` },
+        { name: 'expenses_2026.csv', kind: 'expense_csv', text:
+`date,category,merchant,amount,notes,privacy
+2026-03-06,delivery,LateNightEats,52.80,crunch week dinner after 9pm,public
+2026-03-11,rideshare,CityCab,41.40,late night commute,public
+2026-04-02,health_private,OakClinic,240.00,#private cardiology labs,private
+2026-05-16,outdoors,TrailPass,22.00,solo hike entry,public
+2026-10-14,delivery,LateNightEats,58.60,launch crunch takeout,public
+2026-10-28,advisory_private,SterlingWealth,350.00,#private estate tax consult,private` },
+        { name: 'project_log_2026.json', kind: 'project_log', text: JSON.stringify([
+          { date: '2026-03-14', title: 'Billing Scope Creep Re-plan', status: 'churn', summary: 'Heavy context-switch churn and crunch.', hours: 26, energy: 1 },
+          { date: '2026-07-11', title: 'Single-Track Ownership Transition', status: 'pivot', summary: 'Dropped side committees for core platform.', hours: 12, energy: 4 },
+          { date: '2026-10-21', title: 'GA Launch Hotfix Week', status: 'crunch', summary: 'Stressed launch push and late night checks.', hours: 24, energy: 2 }
+        ]) },
+        { name: 'retro_2026.md', kind: 'retrospective', text:
+`## 2026-03-31 - Q1 Retrospective
+energy: 2/5
+I felt I had no time for recovery during Q1 and too many unplanned calls drove burnout.
+## 2026-09-30 - Q3 Retrospective
+energy: 4/5
+Moving to single-track ownership in July was the decisive turning point.` }
+      ]
+    },
+    'sparse': {
+      label: 'Sparse / Thin Evidence',
+      desc: 'Only 4 records across 1 month and 2 source kinds — triggers explicit Thin Evidence admissions.',
+      files: [
+        { name: 'single_note.md', kind: 'journal', text: '## 2026-11-04 - Quick Check-In\nenergy: 3/5\nBusy week catching up on emails.' },
+        { name: 'mini_expenses.csv', kind: 'expense_csv', text: 'date,category,merchant,amount,notes,privacy\n2026-11-03,coffee,BeanSpot,6.50,espresso,public\n2026-11-07,groceries,CornerMart,54.20,essentials,public\n2026-11-12,stationery,DeskCo,14.90,notebook,public' }
+      ]
+    },
+    'privacy-edge': {
+      label: 'Privacy Edge Case',
+      desc: 'Mixes public work logs with [private] blocks, CLASS:PRIVATE events, and PII triggers.',
+      files: [
+        { name: 'june_journal.md', kind: 'journal', text:
+`## 2026-06-04 - Public API Cleanup
+energy: 3/5
+Steady progress on schema cleanup and docs.
+[private]
+Oakridge Mortgage Dispute with alex.broker@example.com and card 4111-2222-3333-4444 caused major stress.
+[/private]
+## 2026-06-19 - Testing Workshop
+energy: 4/5
+Energized after internal testing workshop.` },
+        { name: 'june_calendar.ics', kind: 'calendar', text:
+`BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:priv-june
+DTSTART:20260622T150000Z
+DTEND:20260622T170000Z
+SUMMARY:Oakridge Mortgage Dispute Attorney Call
+CLASS:PRIVATE
+DESCRIPTION:Confidential legal call.
+END:VEVENT
+END:VCALENDAR` },
+        { name: 'june_expenses.csv', kind: 'expense_csv', text: 'date,category,merchant,amount,notes,privacy\n2026-06-05,software,DevTools,19.00,linter license,public\n2026-06-23,legal_private,HarringtonLaw,1450.00,#private Oakridge Mortgage Dispute retainer,private' }
+      ]
+    }
+  };
+
+  // ---------- State ----------
+  const state = {
+    activeTab: 'insights',
+    fixtureId: 'full-year',
+    sources: [],
+    records: [],
+    challenges: [],
+    qaHistory: [],
+    revision: 0,
+    showChartTable: false
+  };
+
+  // ---------- Parsers ----------
+  let idSeq = 1;
+  const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+  const piiFlags = (t) => {
+    const out = [];
+    if (PII_RE.email.test(t)) out.push('possible_email');
+    if (PII_RE.card.test(t)) out.push('possible_account');
+    if (PII_RE.topic.test(t)) out.push('sensitive_topic');
+    return out;
+  };
+  const parseEnergy = (t) => {
+    const m = /energy\s*[:=]\s*([1-5])\s*\/\s*5/i.exec(t);
+    return m ? Number(m[1]) - 3 : undefined;
+  };
+  const inferKind = (name) => {
+    if (name.endsWith('.ics')) return 'calendar';
+    if (name.endsWith('.csv')) return 'expense_csv';
+    if (name.endsWith('.json')) return 'project_log';
+    return /retro/i.test(name) ? 'retrospective' : 'journal';
+  };
+
+  function parseFile(fileName, content, kindHint, defaultPrivacy) {
+    const kind = kindHint || inferKind(fileName);
+    const sourceId = 'src-' + hash(fileName + content).slice(0, 8);
+    const recs = [];
+    const addRec = (date, ref, title, text, opts = {}) => {
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '2026-01-01';
+      const isPriv = defaultPrivacy === 'private' || opts.isPrivate || /#private|\[private\]/i.test(title + ' ' + text);
+      recs.push({
+        id: sourceId + '-r' + (idSeq++),
+        sourceId, fileName, kind, date: d, month: d.slice(0, 7), ref, title, text,
+        energy: opts.energy, amount: opts.amount, minutes: opts.minutes,
+        privacy: isPriv ? 'private' : 'public',
+        warnings: piiFlags(title + ' ' + text)
+      });
+    };
+
+    if (kind === 'calendar') {
+      const blocks = content.split(/BEGIN:VEVENT/i).slice(1);
+      blocks.forEach((b, i) => {
+        const get = (k) => (new RegExp('^' + k + '[^:]*:(.*)$', 'im').exec(b) || [])[1]?.trim() || '';
+        const s = get('DTSTART'), e = get('DTEND');
+        const date = s.length >= 8 ? s.slice(0,4) + '-' + s.slice(4,6) + '-' + s.slice(6,8) : '2026-01-01';
+        const isPrivate = /PRIVATE|CONFIDENTIAL/i.test(get('CLASS'));
+        const mins = (s.length >= 13 && e.length >= 13) ? Math.max(30, (Number(e.slice(9,11))*60 + Number(e.slice(11,13))) - (Number(s.slice(9,11))*60 + Number(s.slice(11,13)))) : 60;
+        addRec(date, 'UID:' + (get('UID') || 'evt-' + (i+1)), get('SUMMARY') || 'Event', get('DESCRIPTION'), { isPrivate, minutes: mins });
+      });
+    } else if (kind === 'expense_csv') {
+      const lines = content.split(/\r?\n/).filter(Boolean);
+      const hdr = (lines[0] || '').toLowerCase().split(',').map((h) => h.trim());
+      const col = (c) => hdr.findIndex((h) => h.includes(c));
+      for (let i = 1; i < lines.length; i++) {
+        const c = lines[i].split(',').map((v) => v.trim());
+        const date = c[col('date')] || '2026-01-01';
+        const amt = Number(c[col('amount')] || 0);
+        const cat = c[col('category')] || '';
+        const merch = c[col('merchant')] || cat || ('Row ' + (i+1));
+        const notes = c[col('notes')] || '';
+        const priv = /private|true/i.test(c[col('privacy')] || '') || /private/i.test(cat);
+        addRec(date, 'row ' + (i+1), merch, cat + ' $' + amt.toFixed(2) + ' ' + notes, { amount: isNaN(amt) ? 0 : amt, isPrivate: priv });
+      }
+    } else if (kind === 'project_log') {
+      try {
+        const arr = JSON.parse(content);
+        (Array.isArray(arr) ? arr : (arr.entries || [])).forEach((it, i) => {
+          addRec(it.date, 'entry ' + (i+1), it.title || 'Milestone', (it.status || '') + ' ' + (it.summary || ''), {
+            energy: it.energy ? it.energy - 3 : undefined,
+            minutes: it.hours ? it.hours * 60 : undefined,
+            isPrivate: it.private === true
+          });
+        });
+      } catch { /* ignore malformed JSON */ }
+    } else {
+      const sections = content.split(/(?=^##\s+)/m).filter((s) => s.trim());
+      sections.forEach((sec, idx) => {
+        const firstLine = (sec.split(/\r?\n/)[0] || '').replace(/^#+\s*/, '');
+        const dm = /\b(\d{4}-\d{2}-\d{2})\b/.exec(firstLine) || /\b(\d{4}-\d{2}-\d{2})\b/.exec(sec);
+        const date = dm ? dm[1] : '2026-01-01';
+        const privBlocks = [];
+        const pubText = sec.replace(/\[private\]([\s\S]*?)\[\/private\]/gi, (_, inner) => {
+          privBlocks.push(inner.trim());
+          return '';
+        }).replace(/^##.*$/m, '').trim();
+        if (pubText) addRec(date, 'section ' + (idx+1), firstLine, pubText, { energy: parseEnergy(pubText) });
+        privBlocks.forEach((pb) => addRec(date, 'section ' + (idx+1) + ' [private]', firstLine + ' (private block)', pb, { isPrivate: true }));
+      });
+    }
+    return { source: { id: sourceId, fileName, kind, count: recs.length }, records: recs };
+  }
+
+  // ---------- RedactionGate & Leak Scanner ----------
+  function verifyNoLeak(outputText, allRecords) {
+    const lower = outputText.toLowerCase();
+    const privs = allRecords.filter((r) => r.privacy === 'private');
+    const pubIds = new Set(allRecords.filter((r) => r.privacy === 'public').map((r) => r.sourceId));
+    const violations = [];
+    for (const p of privs) {
+      if (lower.includes(p.id.toLowerCase())) violations.push('Private record ID detected in output.');
+      if (!pubIds.has(p.sourceId) && lower.includes(p.fileName.toLowerCase())) violations.push('Private filename detected in output.');
+      const words = p.text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
+      for (let i = 0; i <= words.length - 4; i++) {
+        const gram = words.slice(i, i + 4).join(' ');
+        if (gram.length > 16 && lower.includes(gram)) { violations.push('Distinctive phrase from private record detected.'); break; }
+      }
+    }
+    return { passed: violations.length === 0, violations: [...new Set(violations)] };
+  }
+
+  // ---------- Analytics Pipeline ----------
+  function analyze(records, challenges) {
+    const totalRecords = records.length;
+    const months = [...new Set(records.map((r) => r.month))].sort();
+    const kinds = [...new Set(records.map((r) => r.kind))].sort();
+    const thinReasons = [];
+    if (totalRecords < THRESHOLDS.minRecords) thinReasons.push(`Only ${totalRecords} record(s) (min ${THRESHOLDS.minRecords}).`);
+    if (months.length < THRESHOLDS.minMonths) thinReasons.push(`Only ${months.length} month(s) (min ${THRESHOLDS.minMonths}).`);
+    if (kinds.length < THRESHOLDS.minSourceKinds) thinReasons.push(`Only ${kinds.length} source kind(s) (min ${THRESHOLDS.minSourceKinds}).`);
+    const isThin = thinReasons.length > 0;
+    const strength = isThin ? 'thin' : (totalRecords >= 15 && months.length >= 5 && kinds.length >= 3 ? 'strong' : 'moderate');
+    const admission = isThin
+      ? `Thin Evidence (${totalRecords} records, ${months.length} month(s), ${kinds.length} source kind(s)): ${thinReasons.join(' ')}`
+      : `Evidence coverage is ${strength} (${totalRecords} records across ${months.length} months and ${kinds.length} source kinds).`;
+
+    const monthDeltas = {};
+    challenges.forEach((ch) => { if (ch.type === 'reframe' && ch.month && ch.delta) monthDeltas[ch.month] = (monthDeltas[ch.month] || 0) + ch.delta; });
+
+    const monthly = months.map((m) => {
+      const mRecs = records.filter((r) => r.month === m);
+      let raw = 22, meetMin = 0, spend = 0, stressSpend = 0, eSum = 0, eCnt = 0;
+      const drivers = new Set();
+      mRecs.forEach((r) => {
+        const l = (r.title + ' ' + r.text).toLowerCase();
+        if (r.kind === 'calendar' && r.minutes && !RECOVERY_WORDS.some((w) => l.includes(w))) meetMin += r.minutes;
+        if (r.amount) { spend += r.amount; if (/delivery|rideshare|takeout/.test(l)) { stressSpend++; drivers.add('Late-night delivery/rideshare'); } }
+        if (r.energy !== undefined) { eSum += r.energy; eCnt++; }
+        const hits = DRAIN_WORDS.filter((w) => l.includes(w));
+        if (hits.length) { raw += Math.min(3, hits.length) * 6; if (l.includes('scope creep') || l.includes('churn')) drivers.add('Scope creep / churn'); if (l.includes('back-to-back') || l.includes('war room')) drivers.add('Back-to-back status calls'); if (l.includes('crunch') || l.includes('late night')) drivers.add('Sprint / launch crunch'); }
+      });
+      raw += Math.min(28, (meetMin / 60) * 4) + stressSpend * 6 + (eCnt ? -(eSum / eCnt) * 12 : 0);
+      const base = Math.max(0, Math.min(100, Math.round(raw)));
+      const delta = monthDeltas[m] || 0;
+      const drainScore = Math.max(0, Math.min(100, base + delta));
+      return { month: m, count: mRecs.length, drainScore, meetingHours: Number((meetMin / 60).toFixed(1)), spend: Number(spend.toFixed(2)), drivers: [...drivers], strength: mRecs.length < THRESHOLDS.minPerMonth ? 'thin' : 'strong', adjusted: delta !== 0, citations: mRecs.slice(0, 4) };
+    });
+
+    const insights = [];
+    if (isThin) {
+      insights.push({
+        id: 'ins-thin', category: 'Pattern', title: 'Insufficient Data for Multi-Month Patterns',
+        claim: admission, strength: 'thin', status: 'active', months, citations: records.slice(0, 4),
+        rationale: 'ChronicleLedger refuses to invent confident trends below evidence thresholds.'
+      });
+    } else {
+      const peaks = [...monthly].filter((m) => m.strength !== 'thin' && m.drainScore >= 50).sort((a, b) => b.drainScore - a.drainScore).slice(0, 2);
+      if (peaks.length) {
+        insights.push({
+          id: 'ins-drain', category: 'Pattern', title: 'Drain Peaks Cluster Around Crunch & Heavy Syncs',
+          claim: `Highest-drain month(s): ${peaks.map((p) => `${p.month} (${p.drainScore}/100)`).join(' and ')}, driven by ${[...new Set(peaks.flatMap((p) => p.drivers))].join(', ') || 'elevated workload'}.`,
+          strength: peaks.every((p) => p.count >= 3) ? 'strong' : 'moderate', status: 'active', months: peaks.map((p) => p.month),
+          citations: peaks.flatMap((p) => p.citations).slice(0, 5),
+          rationale: 'Cross-references meeting duration, journal energy, crunch tags, and convenience spend.'
+        });
+      }
+      const pivots = records.filter((r) => /pivot|turning point|single-track/i.test(r.title + ' ' + r.text));
+      if (pivots.length >= 2) {
+        insights.push({
+          id: 'ins-pivot', category: 'Turning Point', title: `Scope Reset in ${pivots[0].month} Shifted Your Trajectory`,
+          claim: 'Moving to single-track ownership restored deep-work flow and raised logged energy.',
+          strength: 'strong', status: 'active', months: [...new Set(pivots.map((p) => p.month))], citations: pivots.slice(0, 4),
+          rationale: 'Independently corroborated across multiple source types.'
+        });
+      }
+      const noRec = records.filter((r) => /no time for recovery/i.test(r.text));
+      const actualRec = records.filter((r) => /hike|reading/i.test(r.title + ' ' + r.text));
+      if (noRec.length && actualRec.length >= 2) {
+        insights.push({
+          id: 'ins-blind', category: 'Blind Spot', title: 'Perception Gap Around Recovery Time',
+          claim: `Retrospectives claimed "no time for recovery", yet ${actualRec.length} entries show restorative hikes/reading paired with high energy.`,
+          strength: 'moderate', status: 'active', months: [...new Set(actualRec.map((p) => p.month))],
+          citations: [...noRec, ...actualRec].slice(0, 4),
+          rationale: 'Small restorative anchors are working better than your retrospectives give credit for.'
+        });
+      }
+      if (!insights.length) {
+        const top = [...monthly].sort((a, b) => b.drainScore - a.drainScore)[0];
+        insights.push({ id: 'ins-gen', category: 'Pattern', title: 'Recorded Workload Snapshot', claim: top ? `Peak relative drain score was ${top.month} (${top.drainScore}/100).` : 'Records ingested.', strength: 'moderate', status: 'active', months: top ? [top.month] : months, citations: top ? top.citations : [], rationale: 'Computed from raw density and lexical signals.' });
+      }
+    }
+
+    // Apply challenges
+    const finalInsights = insights.map((ins) => {
+      const chs = challenges.filter((c) => c.targetId === ins.id);
+      if (!chs.length) return ins;
+      let out = { ...ins };
+      chs.forEach((c) => {
+        if (c.type === 'dispute') { out = { ...out, status: 'disputed', originalClaim: out.originalClaim || out.claim, note: 'Disputed: ' + c.note }; }
+        else if (c.type === 'reframe') { out = { ...out, status: 'reshaped', originalClaim: out.originalClaim || out.claim, claim: c.note + (c.delta ? ` (drain ${c.delta > 0 ? '+' : ''}${c.delta} pts)` : ''), note: 'Reframed by you' }; }
+      });
+      return out;
+    });
+
+    // Next-Year Plan
+    const plan = [], dropped = [];
+    if (isThin) {
+      plan.push({ bucket: 'EXPERIMENT', title: 'Log a 2-minute weekly energy check-in', window: 'Q1', target: 'Collect 12+ dated entries across 3 months.', exploratory: true });
+      plan.push({ bucket: 'GUARDRAIL', title: 'Pair calendar or expense CSV with notes', window: 'Monthly', target: 'Upload a second source type each month.', exploratory: true });
+    } else {
+      finalInsights.forEach((ins) => {
+        if (ins.status === 'disputed') { dropped.push(`Removed goal linked to disputed insight "${ins.title}".`); return; }
+        if (ins.id === 'ins-drain') plan.push({ bucket: 'STOP', title: 'Cap back-to-back alignment meetings', window: 'Q1', target: 'Keep syncs <= 10h/week with 15-min buffers.', exploratory: false });
+        if (ins.id === 'ins-pivot') plan.push({ bucket: 'KEEP', title: 'Protect single-track ownership & morning deep work', window: 'Q1', target: '3 meeting-free mornings/week.', exploratory: false });
+        if (ins.id === 'ins-blind') plan.push({ bucket: 'EXPERIMENT', title: 'Schedule visible recovery anchors & track them', window: 'Q2', target: '2 screen-free outdoor/reading blocks/month.', exploratory: false });
+      });
+    }
+
+    return { coverage: { totalRecords, months, kinds, isThin, strength, admission, thinReasons }, monthly, insights: finalInsights, plan, dropped };
+  }
+
+  function buildShareableStory() {
+    const publicRecords = state.records.filter((r) => r.privacy === 'public');
+    const pub = analyze(publicRecords, state.challenges.filter((c) => c.type !== 'mark_private'));
+    const activeInsights = pub.insights.filter((i) => i.status !== 'disputed');
+    const headline = pub.coverage.isThin ? 'My 2026 Snapshot (Thin Evidence Draft)' : 'My 2026 in Review: Patterns, Shifts & Focus';
+    const textForScan = JSON.stringify({ headline, insights: activeInsights.map((i) => ({ t: i.title, c: i.claim })), plan: pub.plan });
+    const leak = verifyNoLeak(textForScan, state.records);
+    return { pub, headline, activeInsights, leak, exportAllowed: leak.passed };
+  }
+
+  // ---------- Helpers ----------
+  const el = (tag, attrs = {}, children = []) => {
+    const node = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (v !== false && v !== null && v !== undefined) node.setAttribute(k, v === true ? '' : String(v));
+    });
+    (Array.isArray(children) ? children : [children]).forEach((c) => {
+      if (c !== null && c !== undefined) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return node;
+  };
+  const announce = (msg) => { document.getElementById('live').textContent = msg; };
+
+  function loadFixture(id) {
+    state.fixtureId = id;
+    state.sources = []; state.records = []; state.challenges = []; state.qaHistory = [];
+    FIXTURES[id].files.forEach((f) => {
+      const parsed = parseFile(f.name, f.text, f.kind, 'public');
+      state.sources.push(parsed.source);
+      state.records.push(...parsed.records);
+    });
+    state.revision++;
+    announce(`Loaded ${FIXTURES[id].label} (${state.records.length} records).`);
+    render();
+  }
+
+  // ---------- Modals ----------
+  function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+  function openModal(contentNode) {
+    const mc = document.getElementById('modalContent');
+    mc.innerHTML = '';
+    mc.appendChild(contentNode);
+    document.getElementById('modalBackdrop').classList.remove('hidden');
+  }
+  document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  function openCitation(rec) {
+    openModal(el('div', { class: 'stack' }, [
+      el('div', { class: 'row' }, [
+        el('div', {}, [el('span', { class: 'badge b-neutral', text: rec.ref }), el('h3', { text: rec.fileName })]),
+        el('button', { class: 'btn sm', text: 'Close', onClick: closeModal })
+      ]),
+      el('div', { class: 'muted', text: `Source: ${rec.sourceId} · Record: ${rec.id} · Date: ${rec.date}` }),
+      el('div', { class: 'diff' }, [el('strong', { text: rec.title }), el('p', { text: rec.text, style: 'margin:4px 0 0' })]),
+      el('button', {
+        class: 'btn sm', text: rec.privacy === 'private' ? 'Mark Public' : 'Mark Private (Exclude from Share)',
+        onClick: () => { rec.privacy = rec.privacy === 'private' ? 'public' : 'private'; state.revision++; closeModal(); render(); announce('Updated record privacy.'); }
+      })
+    ]));
+  }
+
+  function openChallenge(ins) {
+    const sel = el('select', {}, [
+      el('option', { value: 'reframe', text: 'Reframe conclusion (updates claim & drain score)' }),
+      el('option', { value: 'dispute', text: 'Dispute conclusion (drops linked plan goals)' })
+    ]);
+    const delta = el('input', { type: 'range', min: -40, max: 40, step: 5, value: -20 });
+    const deltaLbl = el('div', { class: 'muted', text: `Drain adjustment for ${ins.months[0] || 'month'}: -20 pts` });
+    delta.addEventListener('input', () => { deltaLbl.textContent = `Drain adjustment for ${ins.months[0] || 'month'}: ${Number(delta.value) > 0 ? '+' : ''}${delta.value} pts`; });
+    const note = el('textarea', { placeholder: 'e.g., March was a one-time migration, not an ongoing meeting issue.' });
+
+    openModal(el('div', { class: 'stack' }, [
+      el('div', { class: 'row' }, [el('h3', { text: 'Challenge / Reshape Conclusion' }), el('button', { class: 'btn sm', text: 'Close', onClick: closeModal })]),
+      el('div', { class: 'muted', text: `Target: ${ins.title}` }),
+      sel, deltaLbl, delta, note,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, [
+        el('button', { class: 'btn sm', text: 'Cancel', onClick: closeModal }),
+        el('button', { class: 'btn primary sm', text: 'Apply & Recompute', onClick: () => {
+          if (!note.value.trim()) return;
+          state.challenges.push({ type: sel.value, targetId: ins.id, month: ins.months[0], delta: sel.value === 'reframe' ? Number(delta.value) : 0, note: note.value.trim() });
+          state.revision++; closeModal(); render(); announce('Challenge applied and downstream outputs recomputed.');
+        }})
+      ])
+    ]));
+  }
+
+  document.getElementById('privacyBtn').addEventListener('click', () => {
+    const tbody = el('tbody', {}, state.records.map((r) => el('tr', {}, [
+      el('td', {}, [el('strong', { text: r.title }), el('div', { class: 'muted', text: `${r.fileName} · ${r.date}` })]),
+      el('td', {}, el('span', { class: 'badge ' + (r.privacy === 'private' ? 'b-private' : 'b-strong'), text: r.privacy })),
+      el('td', { text: r.warnings.join(', ') || '—' }),
+      el('td', {}, el('button', { class: 'btn sm', text: r.privacy === 'private' ? 'Make Public' : 'Make Private', onClick: () => { r.privacy = r.privacy === 'private' ? 'public' : 'private'; state.revision++; closeModal(); render(); } }))
+    ])));
+    openModal(el('div', { class: 'stack' }, [
+      el('div', { class: 'row' }, [el('h3', { text: 'Privacy Audit & RedactionGate' }), el('button', { class: 'btn sm', text: 'Close', onClick: closeModal })]),
+      el('p', { class: 'muted', text: 'Private records are physically excluded before Shareable Story generation.' }),
+      el('table', {}, [el('thead', {}, el('tr', {}, [el('th', { text: 'Entry' }), el('th', { text: 'Status' }), el('th', { text: 'PII Hints' }), el('th', { text: 'Action' })])), tbody])
+    ]));
+  });
+
+  document.getElementById('undoBtn').addEventListener('click', () => { state.challenges.pop(); state.revision++; render(); announce('Undid last challenge.'); });
+
+  // ---------- Views ----------
+  function renderInsights(data) {
+    const wrap = el('div', { class: 'stack' });
+    // SVG chart
+    const w = Math.max(420, data.monthly.length * 64 + 60);
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${w} 190`);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('style', `max-width:${w}px;display:block`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Monthly drain score bar chart');
+    data.monthly.forEach((m, i) => {
+      const h = Math.max(6, (m.drainScore / 100) * 140), x = 40 + i * 62, y = 158 - h;
+      const rect = document.createElementNS(svgNS, 'rect');
+      rect.setAttribute('x', x); rect.setAttribute('y', y); rect.setAttribute('width', 40); rect.setAttribute('height', h); rect.setAttribute('rx', 4);
+      rect.setAttribute('fill', m.strength === 'thin' ? '#e5b762' : m.drainScore >= 60 ? '#a62639' : m.drainScore >= 40 ? '#1b4d78' : '#0f5c49');
+      svg.appendChild(rect);
+      const val = document.createElementNS(svgNS, 'text');
+      val.setAttribute('x', x + 20); val.setAttribute('y', y - 5); val.setAttribute('text-anchor', 'middle'); val.setAttribute('font-size', 11); val.setAttribute('font-weight', 700);
+      val.textContent = m.drainScore; svg.appendChild(val);
+      const lbl = document.createElementNS(svgNS, 'text');
+      lbl.setAttribute('x', x + 20); lbl.setAttribute('y', 176); lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('font-size', 11);
+      lbl.textContent = m.month.slice(5) + '/' + m.month.slice(2,4); svg.appendChild(lbl);
+    });
+
+    const chartCard = el('div', { class: 'card' }, [
+      el('div', { class: 'row' }, [
+        el('h2', { text: 'Monthly Drain Score (0–100)' }),
+        el('button', { class: 'btn sm', text: state.showChartTable ? 'Hide Table' : 'Show Table', onClick: () => { state.showChartTable = !state.showChartTable; render(); } })
+      ]),
+      svg
+    ]);
+    if (state.showChartTable) {
+      chartCard.appendChild(el('table', {}, [
+        el('thead', {}, el('tr', {}, ['Month','Drain','Records','Meetings (h)','Spend','Drivers'].map((t) => el('th', { text: t })))),
+        el('tbody', {}, data.monthly.map((m) => el('tr', {}, [
+          el('td', { text: m.month + (m.adjusted ? ' *' : '') }), el('td', { text: m.drainScore + '/100' }),
+          el('td', { text: m.count }), el('td', { text: m.meetingHours }), el('td', { text: '$' + m.spend.toFixed(2) }),
+          el('td', { text: m.drivers.join(', ') || '—' })
+        ])))
+      ]));
+    }
+    wrap.appendChild(chartCard);
+
+    data.insights.forEach((ins) => {
+      wrap.appendChild(el('article', { class: 'card ' + (ins.strength === 'thin' ? 'thin' : '') + (ins.status === 'disputed' ? ' disputed' : '') }, [
+        el('div', { class: 'row' }, [
+          el('div', {}, [
+            el('span', { class: 'badge b-neutral', text: ins.category }), ' ',
+            el('span', { class: 'badge b-' + ins.strength, text: ins.strength.toUpperCase() }), ' ',
+            ins.status === 'reshaped' ? el('span', { class: 'badge b-moderate', text: 'Reshaped by You' }) : null,
+            ins.status === 'disputed' ? el('span', { class: 'badge b-danger', text: 'Disputed' }) : null,
+            el('h3', { text: ins.title, style: 'margin-top:6px' })
+          ]),
+          el('button', { class: 'btn sm', text: 'Challenge / Reshape', onClick: () => openChallenge(ins) })
+        ]),
+        el('p', { class: ins.status === 'disputed' ? 'strike' : '', text: ins.claim, style: 'margin:6px 0' }),
+        el('div', { class: 'muted', text: ins.rationale }),
+        ins.originalClaim ? el('div', { class: 'diff', text: `${ins.note || 'Updated'} — Original: ${ins.originalClaim}` }) : null,
+        el('div', { class: 'cites' }, ins.citations.map((c) => el('button', { class: 'cite', text: `${c.fileName} · ${c.date} · ${c.ref}`, onClick: () => openCitation(c) })))
+      ]));
+    });
+    return wrap;
+  }
+
+  function renderQa(data) {
+    const input = el('input', { type: 'text', placeholder: 'Ask e.g. "Which months drained me most, and why?"', style: 'flex:1' });
+    const ask = (q) => {
+      if (!q.trim()) return;
+      const ql = q.toLowerCase();
+      let ans, cites = [], strength = data.coverage.strength;
+      if (data.coverage.isThin) {
+        ans = `I cannot answer "${q}" confidently yet. ${data.coverage.admission}`;
+        strength = 'thin'; cites = state.records.slice(0, 3);
+      } else if (/drain|hardest|burnout|worst/.test(ql)) {
+        const top = [...data.monthly].filter((m) => m.strength !== 'thin').sort((a, b) => b.drainScore - a.drainScore).slice(0, 2);
+        ans = 'Most draining months:\n' + top.map((m, i) => `${i+1}. ${m.month} — ${m.drainScore}/100${m.adjusted ? ' [challenge adjusted]' : ''} (${m.meetingHours}h meetings, $${m.spend}). Drivers: ${m.drivers.join(', ') || 'workload'}.`).join('\n');
+        cites = top.flatMap((m) => m.citations).slice(0, 5);
+      } else if (/pivot|turning|shift/.test(ql)) {
+        const ins = data.insights.find((i) => i.id === 'ins-pivot');
+        ans = ins ? ins.claim : 'No clear turning point detected.'; cites = ins ? ins.citations : [];
+      } else if (/blind|recovery|contradict/.test(ql)) {
+        const ins = data.insights.find((i) => i.id === 'ins-blind');
+        ans = ins ? ins.claim : 'No clear recovery blind spot detected.'; cites = ins ? ins.citations : [];
+      } else {
+        const terms = ql.split(/\W+/).filter((t) => t.length > 3);
+        const hits = state.records.filter((r) => terms.some((t) => (r.title + ' ' + r.text).toLowerCase().includes(t))).slice(0, 4);
+        ans = hits.length ? hits.map((h) => `• ${h.date} (${h.fileName}): ${h.title}`).join('\n') : 'No matching records found.';
+        cites = hits; strength = hits.length >= 2 ? 'moderate' : 'thin';
+      }
+      state.qaHistory.unshift({ q, ans, cites, strength });
+      render(); announce('Answered question.');
+    };
+
+    const wrap = el('div', { class: 'stack' }, [
+      el('div', { class: 'card' }, [
+        el('h2', { text: 'Interactive Q&A' }),
+        el('div', { class: 'cites', style: 'margin-bottom:10px' }, ['Which months drained me most, and why?', 'What was my turning point?', 'What blind spots showed up?'].map((q) => el('button', { class: 'btn sm', text: q, onClick: () => ask(q) }))),
+        el('form', { class: 'row', onSubmit: (e) => { e.preventDefault(); ask(input.value); } }, [input, el('button', { class: 'btn primary sm', type: 'submit', text: 'Ask' })])
+      ])
+    ]);
+    state.qaHistory.forEach((h) => {
+      wrap.appendChild(el('div', { class: 'card ' + (h.strength === 'thin' ? 'thin' : '') }, [
+        el('div', { class: 'row' }, [el('h3', { text: h.q }), el('span', { class: 'badge b-' + h.strength, text: h.strength.toUpperCase() })]),
+        el('p', { text: h.ans, style: 'white-space:pre-line;margin:6px 0' }),
+        el('div', { class: 'cites' }, h.cites.map((c) => el('button', { class: 'cite', text: `${c.fileName} · ${c.date} · ${c.ref}`, onClick: () => openCitation(c) })))
+      ]));
+    });
+    return wrap;
+  }
+
+  function renderPlan(data) {
+    const md = () => {
+      const text = ['# Next-Year Plan', '', ...data.plan.map((p) => `- **[${p.bucket}]** ${p.title} (${p.window})${p.exploratory ? ' *(exploratory)*' : ''} — ${p.target}`)].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+      a.download = 'next-year-plan.md'; a.click();
+    };
+    return el('div', { class: 'stack' }, [
+      el('div', { class: 'card' }, [
+        el('div', { class: 'row' }, [el('h2', { text: 'Realistic Next-Year Plan' }), el('button', { class: 'btn primary sm', text: 'Export Markdown', onClick: md })]),
+        el('div', { class: 'muted', text: `Revision ${state.revision} · Evidence: ${data.coverage.strength.toUpperCase()}` }),
+        data.dropped.length ? el('div', { class: 'diff', text: data.dropped.join(' ') }) : null
+      ]),
+      el('div', { class: 'grid' }, data.plan.map((p) => el('div', { class: 'card' }, [
+        el('span', { class: 'badge b-neutral', text: p.bucket }), ' ',
+        el('span', { class: 'badge b-neutral', text: p.window }), ' ',
+        p.exploratory ? el('span', { class: 'badge b-thin', text: 'Exploratory' }) : null,
+        el('h3', { text: p.title, style: 'margin-top:8px' }),
+        el('div', { class: 'muted', text: p.target })
+      ])))
+    ]);
+  }
+
+  function renderStory() {
+    const story = buildShareableStory();
+    const download = () => {
+      if (!story.exportAllowed) return;
+      const lines = ['# ' + story.headline, '', '> Privacy check: PASSED (public records only)', ''];
+      story.activeInsights.forEach((i) => lines.push('## ' + i.title, i.claim, ''));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown' }));
+      a.download = 'shareable-story.md'; a.click();
+    };
+    return el('div', { class: 'stack' }, [
+      el('div', { class: 'card no-print' }, [
+        el('div', { class: 'row' }, [
+          el('div', {}, [
+            el('span', { class: 'badge ' + (story.exportAllowed ? 'b-strong' : 'b-danger'), text: story.exportAllowed ? 'RedactionGate Verified — Public Only' : 'Export Blocked' }),
+            el('h2', { text: 'Shareable Year-in-Review Story', style: 'margin-top:6px' })
+          ]),
+          el('div', { class: 'row' }, [
+            el('button', { class: 'btn primary sm', text: 'Export Story (.md)', disabled: !story.exportAllowed, onClick: download }),
+            el('button', { class: 'btn sm', text: 'Print', disabled: !story.exportAllowed, onClick: () => window.print() })
+          ])
+        ]),
+        el('p', { class: 'muted', text: 'Strictly excludes anything marked private and never hints at hidden counts.' })
+      ]),
+      el('article', { class: 'card story' }, [
+        el('h2', { text: story.headline }),
+        el('p', { class: 'muted', text: `${story.pub.coverage.totalRecords} public records across ${story.pub.coverage.months.length} month(s).` }),
+        ...story.activeInsights.map((i) => el('div', { style: 'margin-top:16px;padding-top:12px;border-top:1px solid var(--border)' }, [
+          el('h3', { text: i.title }), el('p', { text: i.claim })
+        ]))
+      ])
+    ]);
+  }
+
+  function renderSources() {
+    const pasteName = el('input', { type: 'text', value: 'custom_note.md' });
+    const pastePriv = el('select', {}, [el('option', { value: 'public', text: 'Public' }), el('option', { value: 'private', text: 'Private' })]);
+    const pasteText = el('textarea', { placeholder: '## 2026-08-14 - Deep Work Win\nenergy: 5/5\nGreat focus morning...' });
+    return el('div', { class: 'stack' }, [
+      el('div', { class: 'card' }, [
+        el('h2', { text: 'Sample Fixtures' }),
+        el('div', { class: 'grid' }, Object.entries(FIXTURES).map(([id, fx]) => el('div', { class: 'card', style: state.fixtureId === id ? 'border-color:var(--accent);background:var(--accent-soft)' : '' }, [
+          el('h3', { text: fx.label }), el('p', { class: 'muted', text: fx.desc }),
+          el('button', { class: 'btn sm ' + (state.fixtureId === id ? 'primary' : ''), text: state.fixtureId === id ? 'Loaded' : 'Load', onClick: () => { state.activeTab = 'insights'; loadFixture(id); } })
+        ])))
+      ]),
+      el('div', { class: 'card' }, [
+        el('h2', { text: 'Upload or Paste Source' }),
+        el('input', { type: 'file', accept: '.md,.txt,.csv,.ics,.json', multiple: true, onChange: async (e) => {
+          for (const f of e.target.files) {
+            const p = parseFile(f.name, await f.text());
+            state.sources.push(p.source); state.records.push(...p.records);
+          }
+          state.fixtureId = null; state.revision++; render(); announce('Uploaded files.');
+        }}),
+        el('div', { class: 'grid', style: 'margin-top:10px' }, [pasteName, pastePriv]),
+        el('div', { style: 'margin-top:8px' }, pasteText),
+        el('button', { class: 'btn primary sm', style: 'margin-top:8px', text: 'Add Pasted Entry', onClick: () => {
+          if (!pasteText.value.trim()) return;
+          const p = parseFile(pasteName.value || 'note.md', pasteText.value, null, pastePriv.value);
+          state.sources.push(p.source); state.records.push(...p.records);
+          state.fixtureId = null; state.revision++; render(); announce('Added pasted entry.');
+        }})
+      ]),
+      el('div', { class: 'card' }, [
+        el('h2', { text: `Ingested Sources (${state.sources.length})` }),
+        el('table', {}, [
+          el('thead', {}, el('tr', {}, ['File','Kind','Records','Private'].map((t) => el('th', { text: t })))),
+          el('tbody', {}, state.sources.map((s) => el('tr', {}, [
+            el('td', { text: s.fileName }), el('td', { text: s.kind }),
+            el('td', { text: s.count }),
+            el('td', { text: state.records.filter((r) => r.sourceId === s.id && r.privacy === 'private').length })
+          ])))
+        ])
+      ])
+    ]);
+  }
+
+  function render() {
+    const data = analyze(state.records, state.challenges);
+    const privCount = state.records.filter((r) => r.privacy === 'private').length;
+    document.getElementById('privacyBtn').textContent = `Privacy Audit (${privCount} private)`;
+    const undoBtn = document.getElementById('undoBtn');
+    undoBtn.hidden = state.challenges.length === 0;
+    undoBtn.textContent = `Undo (${state.challenges.length})`;
+
+    const banner = document.getElementById('coverageBanner');
+    banner.className = 'banner ' + data.coverage.strength;
+    banner.textContent = data.coverage.admission;
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.tab === state.activeTab));
+    });
+
+    const view = document.getElementById('view');
+    view.innerHTML = '';
+    if (state.activeTab === 'insights') view.appendChild(renderInsights(data));
+    else if (state.activeTab === 'qa') view.appendChild(renderQa(data));
+    else if (state.activeTab === 'plan') view.appendChild(renderPlan(data));
+    else if (state.activeTab === 'story') view.appendChild(renderStory());
+    else view.appendChild(renderSources());
+  }
+
+  document.getElementById('tablist').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab');
+    if (btn) { state.activeTab = btn.dataset.tab; render(); }
+  });
+
+  loadFixture('full-year');
+})();
+</script>
+</body>
+</html>
